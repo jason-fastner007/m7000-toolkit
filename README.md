@@ -39,6 +39,7 @@ Out of the box, the TP-Link M7000:
   - Gently tops up only if the battery ever drops below **3.75 V (~35%)**, stopping again at **3.88 V (~60%)** — ideal Li-Ion storage voltage.
   - Writes status strictly to RAM (`/tmp/batt_guard.status`) to avoid NAND wear.
 - **Hardened LAN-Only SSH (`m7000_ssh`):** Installs the official OpenWrt 21.02 `dropbear` binary (`arm_cortex-a7_neon-vfpv4`), bound strictly to `192.168.0.1:22` (never exposed on WAN/LTE), with password login disabled (`-s`, SSH keys only).
+- **Cloud/OTA Update Blocker (enabled by default):** Disables `start_cloud_client` & `start_cloud_brd` (also freeing ~10 MB RAM) and blocks TP-Link's update/cloud domains (`upgrade.tp-link.com`, `n-deventry-gw.tplinkcloud.com`, `n-devs-gw.tplinkcloud.com`) in `/etc/hosts` so future OTA updates cannot silently lock down `oem factory` (while keeping `start_ota_bin_sync` intact for A/B slot health).
 - **Read-Only NAND Backup (`tools/backup-nand.sh`)** & **Clean Uninstaller (`tools/uninstall.sh`)**.
 
 ---
@@ -78,6 +79,7 @@ Options:
 - `./tools/install.sh --no-ssh` — install Battery Guard only
 - `./tools/install.sh --pubkey ~/.ssh/my_key.pub` — specify a custom SSH public key
 - `./tools/install.sh --keep-nobatt-stock` — leave `/etc/config/product` charge flags untouched
+- `./tools/install.sh --keep-updates` — keep TP-Link cloud/OTA update daemons enabled
 
 ### 4. Verify & Monitor
 Connect to the M7000 Wi-Fi (or USB RNDIS network) and log in via SSH:

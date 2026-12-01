@@ -45,6 +45,17 @@ adb shell '
         rm -f /etc/config/product.bak
         echo "Restored /etc/config/product from backup."
     fi
+
+    if [ -f /etc/hosts.bak ]; then
+        cp /etc/hosts.bak /etc/hosts
+        rm -f /etc/hosts.bak
+        echo "Restored /etc/hosts from backup."
+    else
+        grep -vE "tplinkcloud\.com|m7000-toolkit-update-block|^0\.0\.0\.0 upgrade\.tp-link\.com" /etc/hosts > /tmp/hosts.new
+        mv /tmp/hosts.new /etc/hosts
+    fi
+    /etc/init.d/start_cloud_brd enable 2>/dev/null || true
+    /etc/init.d/start_cloud_client enable 2>/dev/null || true
 '
 
 if [[ "$LOCK_ADB" -eq 1 ]]; then

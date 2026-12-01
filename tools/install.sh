@@ -7,6 +7,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 INSTALL_SSH=1
 INSTALL_NOBATT_FLAGS=1
+DISABLE_UPDATES=1
 SSH_PUBKEY=""
 OPENWRT_DROPBEAR_BASE="https://downloads.openwrt.org/releases/21.02.7/targets/sunxi/cortexa7/packages"
 
@@ -18,6 +19,7 @@ Options:
   --no-ssh              Skip installing Dropbear SSH server
   --pubkey FILE         SSH public key file to authorize (default: ~/.ssh/id_*.pub)
   --keep-nobatt-stock   Do not modify product.charge.shutdown_no_battery_support
+  --keep-updates        Do not disable TP-Link cloud/OTA update daemons
   -h, --help            Show this help message
 EOF
 }
@@ -27,6 +29,7 @@ while [[ $# -gt 0 ]]; do
         --no-ssh) INSTALL_SSH=0; shift ;;
         --pubkey) SSH_PUBKEY="$2"; shift 2 ;;
         --keep-nobatt-stock) INSTALL_NOBATT_FLAGS=0; shift ;;
+        --keep-updates) DISABLE_UPDATES=0; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
     esac
@@ -56,6 +59,25 @@ if [[ "$INSTALL_NOBATT_FLAGS" -eq 1 ]]; then
         uci set product.charge.shutdown_no_battery_support="0"
         uci set product.charge.battery_always_good="1"
         uci commit product
+    '
+fi
+
+if [[ "$DISABLE_UPDATES" -eq 1 ]]; then
+    echo "[*] Disabling TP-Link cloud/OTA update daemons (cloud_client, cloud_brd) and blocking update hosts..."
+    adb shell '
+        /etc/init.d/start_cloud_client stop 2>/dev/null || true
+        /etc/init.d/start_cloud_client disable 2>/dev/null || true
+        /etc/init.d/start_cloud_brd stop 2>/dev/null || true
+        /etc/init.d/start_cloud_brd disable 2>/dev/null || true
+        [ -f /etc/hosts.bak ] || cp /etc/hosts /etc/hosts.bak
+        grep -vE "upgrade\.tp-link\.com|tplinkcloud\.com|m7000-toolkit-update-block" /etc/hosts > /tmp/hosts.new
+        cat << EOF >> /tmp/hosts.new
+# m7000-toolkit-update-block
+0.0.0.0 upgrade.tp-link.com
+0.0.0.0 n-deventry-gw.tplinkcloud.com
+0.0.0.0 n-devs-gw.tplinkcloud.com
+EOF
+        mv /tmp/hosts.new /etc/hosts
     '
 fi
 

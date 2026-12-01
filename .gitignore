@@ -1,0 +1,13 @@
+# Never commit device backups, firmware dumps, or keys!
+backup/
+backups/
+*.bin
+*.zip
+*.ipk
+*.img
+*.key
+*.pub
+authorized_keys
+__pycache__/
+*.pyc
+.DS_Store

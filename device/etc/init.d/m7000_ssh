@@ -1,0 +1,27 @@
+#!/bin/sh /etc/rc.common
+
+START=96
+STOP=10
+
+PIDFILE=/var/run/dropbear.pid
+
+start() {
+    mkdir -p /etc/dropbear
+    [ -f /etc/dropbear/dropbear_ed25519_host_key ] || /usr/bin/dropbearkey -t ed25519 -f /etc/dropbear/dropbear_ed25519_host_key >/dev/null 2>&1
+    # Wait up to 20s for bridge0 (192.168.0.1) so SSH binds strictly to LAN
+    i=0
+    while [ $i -lt 20 ]; do
+        ip addr show bridge0 2>/dev/null | grep -q "192.168.0.1" && break
+        sleep 1
+        i=$((i + 1))
+    done
+    echo "Starting dropbear SSH on 192.168.0.1:22 (key-only)..."
+    /usr/sbin/dropbear -s -p 192.168.0.1:22 -r /etc/dropbear/dropbear_ed25519_host_key -P "$PIDFILE"
+}
+
+stop() {
+    echo "Stopping dropbear SSH..."
+    [ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null || true
+    killall dropbear 2>/dev/null || true
+    rm -f "$PIDFILE"
+}
